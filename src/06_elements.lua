@@ -23,7 +23,7 @@ local function makeScrollTab(id)
         Position = UDim2.fromOffset(CONTENT_X + 16, CONTENT_Y + 16),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ScrollBarThickness = 3,
+        ScrollBarThickness = 5,
         ScrollBarImageColor3 = UI.accent,
         CanvasSize = UDim2.new(0, 0, 0, 0),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -127,8 +127,8 @@ local function makeCard(parent, titleText, descText, watermark)
         ZIndex = 22,
     }, card)
 
-    mk("TextLabel", {
-        Size = UDim2.new(1, -156, 0, 38),
+    local descLbl = mk("TextLabel", {
+        Size = UDim2.new(1, -156, 0, 0),
         Position = UDim2.fromOffset(18, 40),
         BackgroundTransparency = 1,
         Text = descText or "",
@@ -137,9 +137,15 @@ local function makeCard(parent, titleText, descText, watermark)
         TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextWrapped = true,
-        TextTruncate = Enum.TextTruncate.AtEnd,
+        AutomaticSize = Enum.AutomaticSize.Y,
         ZIndex = 22,
     }, card)
+    -- Grow the card with the text so long descriptions are not cut off.
+    local function fitCard()
+        card.Size = UDim2.new(1, 0, 0, math.max(90, 40 + descLbl.AbsoluteSize.Y + 18))
+    end
+    descLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCard)
+    task.defer(fitCard)
 
     if watermark then
         local wm = mk("TextLabel", {

@@ -65,18 +65,29 @@ local mainScale = mk("UIScale", { Scale = 1 }, main)
 local isCanvasGroup = main:IsA("CanvasGroup")
 local menuToken = 0
 
--- Mobile: fit the window to the screen and center it.
-if IS_MOBILE then
+-- Fit the window to the screen (desktop and mobile) and keep it inside the viewport.
+local fitScale = 1
+local function applyFit()
     local cam = workspace.CurrentCamera
-    local vp = cam and cam.ViewportSize or Vector2.new(844, 390)
-    local fit = math.floor(math.min((vp.X - 16) / W, (vp.Y - 16) / H) * 100)
-    UI.scale = math.clamp(fit, 45, 96)
-    task.defer(function()
-        local s = UI.scale / 100
-        mainScale.Scale = s
-        main.Position = UDim2.fromOffset(math.max(4, (vp.X - W * s) / 2), math.max(4, (vp.Y - H * s) / 2))
-    end)
+    local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+    fitScale = math.clamp(math.min((vp.X - 16) / W, (vp.Y - 16) / H), 0.3, 1)
+    local s = (UI.scale / 100) * fitScale
+    mainScale.Scale = s
+    local maxX = math.max(4, vp.X - W * s - 4)
+    local maxY = math.max(4, vp.Y - H * s - 4)
+    local cx = math.floor(math.clamp(main.Position.X.Offset, 4, maxX))
+    local cy = math.floor(math.clamp(main.Position.Y.Offset, 4, maxY))
+    main.Position = UDim2.fromOffset(cx, cy)
 end
+task.defer(function()
+    applyFit()
+    local cam = workspace.CurrentCamera
+    if cam then
+        cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            if main then applyFit() end
+        end)
+    end
+end)
 
 -- Animated aurora blobs behind the content.
 local blobs = {}
@@ -116,7 +127,7 @@ local function setMenuFade(v)
 end
 
 local function menuOpenTween(dur)
-    local base = UI.scale / 100
+    local base = (UI.scale / 100) * fitScale
     Tween:Create(mainScale, TweenInfo.new(dur, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
     if isCanvasGroup then
         Tween:Create(main, TweenInfo.new(dur * 0.85, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
@@ -158,17 +169,17 @@ end)
 local setOrbVisible = function() end
 
 local function openMenu()
-    if main.Visible and mainScale.Scale >= (UI.scale / 100) * 0.999 then return end
+    if main.Visible and mainScale.Scale >= (UI.scale / 100) * fitScale * 0.999 then return end
     menuToken += 1
     main.Visible = true
     setOrbVisible(false)
     freeMouse()
     if UI.animations then
-        mainScale.Scale = (UI.scale / 100) * 0.92
+        mainScale.Scale = (UI.scale / 100) * fitScale * 0.92
         setMenuFade(1)
         menuOpenTween(0.42)
     else
-        mainScale.Scale = UI.scale / 100
+        mainScale.Scale = (UI.scale / 100) * fitScale
         setMenuFade(0)
     end
 end
@@ -180,20 +191,20 @@ local function closeMenu()
     local token = menuToken
     -- Closing only hides the menu. Features keep running; the orb or the toggle key opens it again.
     if UI.animations then
-        Tween:Create(mainScale, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Scale = (UI.scale / 100) * 0.88 }):Play()
+        Tween:Create(mainScale, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Scale = (UI.scale / 100) * fitScale * 0.88 }):Play()
         if isCanvasGroup then
             Tween:Create(main, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { GroupTransparency = 1 }):Play()
         end
         task.delay(0.22, function()
             if token ~= menuToken then return end
             main.Visible = false
-            mainScale.Scale = UI.scale / 100
+            mainScale.Scale = (UI.scale / 100) * fitScale
             setMenuFade(0)
             setOrbVisible(true)
         end)
     else
         main.Visible = false
-        mainScale.Scale = UI.scale / 100
+        mainScale.Scale = (UI.scale / 100) * fitScale
         setMenuFade(0)
         setOrbVisible(true)
     end
@@ -634,7 +645,7 @@ local currentTab = nil
 local capturingMenuKey = false
 
 local function applyScale()
-    if mainScale then mainScale.Scale = UI.scale / 100 end
+    if mainScale then mainScale.Scale = (UI.scale / 100) * fitScale end
 end
 
 local function applyCorner()
