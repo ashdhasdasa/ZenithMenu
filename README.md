@@ -17,6 +17,13 @@ themes, language switch (English / Russian), keybind picking and keybinding squa
 py -3 builder.py
 ```
 
+## Executor
+
+You need a Roblox script executor (injector) to run the script.
+Free Windows option: **Solara** — official site: <https://getsolara.dev/>.
+Download only from the official site. Using an executor breaks the Roblox rules
+and can get your account banned.
+
 ## Use
 
 Run `build/zenith.lua` with your executor. The menu opens on start. Press
